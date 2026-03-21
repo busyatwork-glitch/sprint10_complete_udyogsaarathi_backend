@@ -1,40 +1,33 @@
-const express = require('express');
-const mongoose = require('mongoose');
-const cors = require('cors');
-const helmet = require('helmet');
-require('dotenv').config();
+const express  = require("express");
+const mongoose = require("mongoose");
+const cors     = require("cors");
+const helmet   = require("helmet");
+require("dotenv").config();
 
 const app = express();
 
-// Security middleware
 app.use(helmet());
 app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(express.json());
 
-// Health check route
-app.get('/health', (req, res) => {
+app.get("/health", (req, res) => {
   res.json({
-    status: 'ok',
-    app: 'UdyogSaarthi API',
-    timestamp: new Date().toISOString()
+    status:    "ok",
+    app:       "UdyogSaarthi API",
+    timestamp: new Date().toISOString(),
   });
 });
 
-// Routes (we will add these one by one)
-// app.use('/api/auth',         require('./routes/auth'));
-// app.use('/api/jobs',         require('./routes/jobs'));
-// app.use('/api/applications', require('./routes/applications'));
-// app.use('/api/documents',    require('./routes/documents'));
+app.use("/api/auth", require("./routes/auth"));
 
-// Connect to MongoDB and start server
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
-    console.log('✅ MongoDB connected successfully');
+    console.log("✅ MongoDB connected successfully");
     app.listen(process.env.PORT || 4000, () => {
-      console.log(`✅ UdyogSaarthi API running on port ${process.env.PORT || 4000}`);
+      console.log("✅ UdyogSaarthi API running on port " + (process.env.PORT || 4000));
     });
   })
   .catch((err) => {
-    console.error('❌ MongoDB connection failed:', err.message);
+    console.error("❌ MongoDB connection failed:", err.message);
     process.exit(1);
   });
