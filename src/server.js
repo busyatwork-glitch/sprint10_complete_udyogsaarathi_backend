@@ -14,12 +14,14 @@ app.get("/health", (req, res) => {
   res.json({
     status:    "ok",
     app:       "UdyogSaarthi API",
+    version:   "0.4.0",
     timestamp: new Date().toISOString(),
   });
 });
 
-app.use("/api/auth", require("./routes/auth"));
-app.use("/api/jobs", require("./routes/jobs"));
+app.use("/api/auth",         require("./routes/auth"));
+app.use("/api/jobs",         require("./routes/jobs"));
+app.use("/api/applications", require("./routes/applications"));
 
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
