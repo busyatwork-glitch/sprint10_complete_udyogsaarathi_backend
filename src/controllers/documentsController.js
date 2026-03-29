@@ -1,25 +1,49 @@
-const Document = require("../models/Document");
+const Document  = require("../models/Document");
+const cloudinary = require("../config/cloudinary");
+
+// Helper — upload buffer to Cloudinary
+async function uploadToCloudinary(buffer, mimetype, folder) {
+  return new Promise((resolve, reject) => {
+    const resourceType = mimetype === "application/pdf" ? "raw" : "image";
+    const uploadStream = cloudinary.uploader.upload_stream(
+      { folder, resource_type: resourceType },
+      (error, result) => {
+        if (error) reject(error);
+        else resolve(result);
+      }
+    );
+    uploadStream.end(buffer);
+  });
+}
 
 // POST /api/documents/upload
-// For now: accepts a URL (we will add real file upload in Part B)
 exports.uploadDocument = async (req, res) => {
   try {
-    const { type, url, fileName, fileSize, mimeType, expiryDate } = req.body;
+    const { type, expiryDate } = req.body;
 
-    if (!type || !url || !fileName) {
-      return res.status(400).json({
-        success: false,
-        message: "type, url and fileName are required"
-      });
+    if (!type) {
+      return res.status(400).json({ success: false, message: "type is required" });
     }
 
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: "No file uploaded" });
+    }
+
+    // Upload to Cloudinary
+    const result = await uploadToCloudinary(
+      req.file.buffer,
+      req.file.mimetype,
+      "udyogsaarthi/documents"
+    );
+
     const doc = await Document.create({
-      userId:    req.user.userId,
+      userId:     req.user.userId,
       type,
-      url,
-      fileName,
-      fileSize:  fileSize  || 0,
-      mimeType:  mimeType  || "application/octet-stream",
+      url:        result.secure_url,
+      storageRef: result.public_id,
+      fileName:   req.file.originalname,
+      fileSize:   req.file.size,
+      mimeType:   req.file.mimetype,
       expiryDate: expiryDate ? new Date(expiryDate) : undefined
     });
 
@@ -36,7 +60,6 @@ exports.getMyDocuments = async (req, res) => {
     const docs = await Document.find({ userId: req.user.userId })
       .sort({ uploadedAt: -1 });
 
-    // Check for expiring documents (within 30 days)
     const now = new Date();
     const thirtyDaysLater = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
 
@@ -65,7 +88,6 @@ exports.getDocumentById = async (req, res) => {
       return res.status(404).json({ success: false, message: "Document not found" });
     }
 
-    // Only owner or admin can view
     if (doc.userId.toString() !== req.user.userId.toString() && req.user.role !== "admin") {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
@@ -77,7 +99,7 @@ exports.getDocumentById = async (req, res) => {
   }
 };
 
-// PUT /api/documents/:id/verify  (admin only)
+// PUT /api/documents/:id/verify (admin only)
 exports.verifyDocument = async (req, res) => {
   try {
     if (req.user.role !== "admin") {
@@ -125,6 +147,12 @@ exports.deleteDocument = async (req, res) => {
       return res.status(403).json({ success: false, message: "Access denied" });
     }
 
+    // Delete from Cloudinary too
+    if (doc.storageRef) {
+      const resourceType = doc.mimeType === "application/pdf" ? "raw" : "image";
+      await cloudinary.uploader.destroy(doc.storageRef, { resource_type: resourceType });
+    }
+
     await Document.findByIdAndDelete(req.params.id);
 
     res.json({ success: true, message: "Document deleted successfully" });
@@ -134,7 +162,7 @@ exports.deleteDocument = async (req, res) => {
   }
 };
 
-// GET /api/documents/stats (summary for current user)
+// GET /api/documents/stats
 exports.getDocumentStats = async (req, res) => {
   try {
     const docs = await Document.find({ userId: req.user.userId });
