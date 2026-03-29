@@ -22,6 +22,7 @@ app.get("/health", (req, res) => {
 app.use("/api/auth",         require("./routes/auth"));
 app.use("/api/jobs",         require("./routes/jobs"));
 app.use("/api/applications", require("./routes/applications"));
+app.use("/api/documents",    require("./routes/documents"));
 
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
