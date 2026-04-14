@@ -9,6 +9,7 @@ const app = express();
 app.use(helmet());
 app.use(cors({ origin: process.env.FRONTEND_URL }));
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
 app.get("/health", (req, res) => {
   res.json({
@@ -27,6 +28,7 @@ app.use("/api/coaching",     require("./routes/coaching"));
 app.use("/api/parent",       require("./routes/parent"));
 app.use("/api/scraper",      require("./routes/scraper"));
 app.use("/api/ai",           require("./routes/ai"));
+app.use("/api/whatsapp",     require("./routes/whatsapp"));
 
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
