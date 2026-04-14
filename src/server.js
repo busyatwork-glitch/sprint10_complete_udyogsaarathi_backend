@@ -26,6 +26,7 @@ app.use("/api/documents",    require("./routes/documents"));
 app.use("/api/coaching",     require("./routes/coaching"));
 app.use("/api/parent",       require("./routes/parent"));
 app.use("/api/scraper",      require("./routes/scraper"));
+app.use("/api/ai",           require("./routes/ai"));
 
 mongoose.connect(process.env.MONGODB_URI)
   .then(() => {
